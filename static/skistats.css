@@ -1,0 +1,189 @@
+/* OpenAI Codex helped write the custom styles for SkiStats. */
+/* Bootstrap supplies the grid, responsive tables and controls.
+   Its --bs-* variables let SkiStats change their colours without duplicating the layouts. */
+[data-bs-theme="dark"] {
+  --fluoro: #25b812;
+  --green-light: #80e96e;
+  --bs-body-bg: #0a0a0a;
+  --bs-body-color: #f6f6f2;
+  --bs-secondary-color: #bdc1bb;
+  --bs-tertiary-bg: #171917;
+  --bs-tertiary-bg-rgb: 23, 25, 23;
+  --bs-border-color: #424741;
+  --bs-primary-rgb: 37, 184, 18;
+  --bs-link-color: var(--green-light);
+  --bs-link-color-rgb: 128, 233, 110;
+  --bs-link-hover-color: #dcffd4;
+  --bs-link-hover-color-rgb: 220, 255, 212;
+  --bs-font-sans-serif: Arial, Helvetica, sans-serif;
+}
+
+.container-lg {
+  max-width: 70rem;
+}
+
+/* Keep the brand and headings bold. The active navigation link marks the current page. */
+header .navbar-brand, main h1, main h2 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+header .navbar-brand {
+  color: var(--bs-emphasis-color);
+  font-size: 1.65rem;
+  font-style: italic;
+  transform: scaleY(1.35);
+}
+
+.nav-underline {
+  --bs-nav-link-color: var(--bs-secondary-color);
+  --bs-nav-link-hover-color: white;
+}
+
+.nav-underline .nav-link[aria-current="page"] {
+  color: var(--bs-emphasis-color);
+  font-weight: 700;
+  border-bottom-color: var(--fluoro);
+}
+
+main h1 {
+  --heading-stretch: 2.1;
+  font-size: clamp(1.85rem, 3.8vw, 3rem);
+  text-transform: uppercase;
+}
+
+main h2 {
+  font-size: clamp(1.5rem, 3vw, 2.05rem);
+  --heading-stretch: 1.4;
+}
+
+main h3 {
+  --heading-stretch: 1.2;
+}
+
+/* The heading span uses a larger font for height, then scales back horizontally.
+   Its wider line box keeps wrapped titles at the original reading width. */
+main :is(h1, h2, h3) {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+main :is(h1, h2, h3) > span {
+  display: block;
+  font-size: calc(1em * var(--heading-stretch));
+  line-height: 1.1;
+  width: calc(100% * var(--heading-stretch));
+  transform: scaleX(calc(1 / var(--heading-stretch)));
+  transform-origin: left;
+  overflow-wrap: anywhere;
+}
+
+a {
+  text-underline-offset: 0.17em;
+}
+
+/* Bootstrap's form and button classes provide the states for focus, hover and click. */
+main form {
+  background-image: linear-gradient(120deg, transparent 45%, #1c281c);
+}
+
+.form-label {
+  font-weight: 600;
+}
+
+.form-control, .form-select, .form-check-input {
+  border-color: #798176;
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--green-light);
+  box-shadow: 0 0 0 0.2rem rgb(128 233 110 / 25%);
+}
+
+.form-check-input:checked {
+  background-color: #197319;
+  border-color: var(--green-light);
+}
+
+.btn-primary {
+  --bs-btn-color: #081007;
+  --bs-btn-bg: var(--fluoro);
+  --bs-btn-border-color: var(--fluoro);
+  --bs-btn-hover-color: #081007;
+  --bs-btn-hover-bg: var(--green-light);
+  --bs-btn-hover-border-color: var(--green-light);
+  --bs-btn-active-color: #081007;
+  --bs-btn-active-bg: #64d452;
+  --bs-btn-active-border-color: #64d452;
+  font-weight: 700;
+  padding-inline: 1.6rem;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: #798176;
+  --bs-btn-hover-color: #101410;
+  --bs-btn-hover-bg: #ecf0e9;
+  --bs-btn-hover-border-color: #ecf0e9;
+  --bs-btn-active-color: #101410;
+  --bs-btn-active-bg: white;
+  --bs-btn-active-border-color: white;
+}
+
+.btn-link {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-hover-color: white;
+  --bs-btn-active-color: white;
+}
+
+/* Light rows separate the results from the form. Tabular numerals are the same width,
+   which makes a column of ranks or percentages easier to scan. */
+.table-responsive {
+  border-top: 0.2rem solid var(--fluoro);
+}
+
+.table {
+  --bs-table-bg: #fafbf8;
+  --bs-table-color: #151915;
+  --bs-table-striped-color: var(--bs-table-color);
+  --bs-table-striped-bg: #edf0ea;
+  --bs-table-border-color: #cbd0c9;
+  --bs-secondary-color: #4b564a;
+  --bs-link-color-rgb: 27, 93, 36;
+  --bs-link-hover-color-rgb: 12, 58, 17;
+  font-variant-numeric: tabular-nums;
+}
+
+.table > thead {
+  --bs-table-bg: #dce2d9;
+  --bs-table-color: #141914;
+  --bs-table-border-color: #abb4a8;
+}
+
+.list-group {
+  --bs-list-group-bg: var(--bs-tertiary-bg);
+  --bs-list-group-action-hover-bg: #243322;
+  --bs-list-group-action-hover-color: var(--green-light);
+}
+
+.alert {
+  --bs-alert-bg: #192018;
+  --bs-alert-border-color: #6c8268;
+  --bs-alert-color: var(--bs-body-color);
+}
+
+/* Show the keyboard focus on each link, control and horizontally scrollable table. */
+:focus-visible {
+  outline: 3px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.table a:focus-visible {
+  outline-color: #17641e;
+}
+
+/* Bootstrap's interactive components set their own focus ring. */
+.btn:focus-visible, .nav-link:focus-visible, .form-check-input:focus-visible {
+  outline: 3px solid var(--green-light);
+  box-shadow: none;
+}

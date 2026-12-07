@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{# OpenAI Codex helped write the comparison form and results tables. #}
+{% block title %}Compare racers · SkiStats{% endblock %}
+
+{% block content %}
+{% set discipline_name = disciplines[discipline] %}
+<h1 class="mb-3"><span>Compare racers</span></h1>
+
+{# The form uses GET so the URL can reproduce a comparison, including its racer and season choices. #}
+<form class="border rounded-3 bg-body-tertiary p-3 p-md-4 mb-4" method="get" aria-label="Compare FIS world rankings">
+  <div class="row g-3">
+    {# Flask sends one field per open racer slot. Its key links the label to the input. #}
+    {% for field in fields %}
+      <div class="col-md">
+        <label class="form-label" for="{{ field.key }}">{{ field.label }}</label>
+        <input class="form-control" id="{{ field.key }}" name="{{ field.key }}"
+               value="{{ field.query }}" placeholder="First Name Last Name"
+               aria-describedby="name-hint">
+      </div>
+    {% endfor %}
+  </div>
+  <p class="form-text mb-3" id="name-hint">Enter a name in either order or use a FIS code. Leave blank to view a ghost on its own.</p>
+
+  {# The ghost uses only the chosen discipline, milestone and ranking field. #}
+  <div class="row g-3">
+    <div class="col-sm-4">
+      <label class="form-label" for="discipline">Discipline</label>
+      <select class="form-select" id="discipline" name="discipline">
+        {% for code, name in disciplines.items() %}
+          <option value="{{ code }}"{% if discipline == code %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-sm-4">
+      <label class="form-label" for="ghost">Ghost milestone</label>
+      <select class="form-select" id="ghost" name="ghost">
+        <option value="">No ghost</option>
+        {% for level in ghost_thresholds %}
+          <option value="{{ level }}"{% if ghost_threshold == level %} selected{% endif %}>Top {{ level }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-sm-4">
+      <label class="form-label" for="ghost-field">Ghost ranking field</label>
+      <select class="form-select" id="ghost-field" name="ghost_field">
+        {% for code, name in ghost_fields.items() %}
+          <option value="{{ code }}"{% if ghost_field == code %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="form-check my-3">
+    <input class="form-check-input" type="checkbox" id="forecast-toggle" name="forecast" value="1"{% if forecast_enabled %} checked{% endif %}>
+    <label class="form-check-label" for="forecast-toggle">Show a three-season forecast for the first racer</label>
+  </div>
+  {# The browser toggles this section. Its fields still submit when it is closed. #}
+  <details class="mb-3"{% if season_notice %} open{% endif %}>
+    <summary class="fw-semibold">Advanced settings</summary>
+    <div class="row g-3 pt-2">
+      <div class="col-md-6">
+        <label class="form-label" for="season">Compare through</label>
+        <select class="form-select" id="season" name="season"
+                {% if not season_options and not selected_season %}disabled{% endif %}>
+          {% if season_options or selected_season %}
+            <option value="">Full career (latest forecast)</option>
+          {% else %}
+            <option value="">Compare a racer to see their seasons</option>
+          {% endif %}
+          {% if season_notice and selected_season %}
+            <option value="{{ selected_season }}" selected>Season ending {{ selected_season }} (unavailable)</option>
+          {% endif %}
+          {% for year, age in season_options %}
+            <option value="{{ year }}"{% if year == selected_season %} selected{% endif %}>Age {{ age }} · Season ending {{ year }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="window">Seasons used to match racers</label>
+        <input class="form-control" type="number" id="window" name="window" min="1"
+               value="{{ selected_window or '' }}" placeholder="Automatic" aria-describedby="window-hint">
+        <div class="form-text" id="window-hint">Automatic uses one season at age 17 and two afterward.</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <button class="btn btn-primary" type="submit">Compare</button>
+    {# Each button submits the current values so adding a field keeps the other choices. #}
+    {% if fields|length < 3 %}
+      <button class="btn btn-outline-secondary" type="submit" name="action" value="add" formnovalidate>
+        {% if fields|length == 1 %}
+          Add second racer
+        {% else %}
+          Add third racer
+        {% endif %}
+      </button>
+    {% endif %}
+    {% if fields|length >= 2 %}
+      <button class="btn btn-link" type="submit" name="action" value="remove_1" formnovalidate>Remove second racer</button>
+    {% endif %}
+    {% if fields|length == 3 %}
+      <button class="btn btn-link" type="submit" name="action" value="remove_2" formnovalidate>Remove third racer</button>
+    {% endif %}
+  </div>
+</form>
+
+{# Each suggested racer's link replaces only that field with its exact FIS code. #}
+{% for field in fields %}
+  {% if field.query and not field.racer %}
+    {% if field.options %}
+      <div class="mb-4">
+        <p class="fw-semibold mb-2">Choose a racer matching “{{ field.query }}”.</p>
+        <ul class="list-group">
+          {% for code, name, gender, url in field.options %}
+            <li class="list-group-item">
+              <a href="{{ url }}">{{ name }} · {{ code }}{% if gender %} · {{ gender }}{% endif %}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <p class="alert alert-warning">No racer found for “{{ field.query }}”.</p>
+    {% endif %}
+  {% endif %}
+{% endfor %}
+
+{% if season_notice %}
+  <p class="alert alert-secondary">{{ season_notice }}</p>
+{% elif selected_season %}
+  <p class="text-body-secondary">Showing racer rankings through the season ending {{ selected_season }}.</p>
+{% endif %}
+
+{% if ghost_threshold and not ghost and not season_notice %}
+  <p class="alert alert-secondary">
+    {% if ghost_total %}
+      {{ ghost_total }} qualified, but none have a recorded season age of 17 or older.
+    {% else %}
+      No ghost ranks are available for {{ ghost_fields[ghost_field] }}’s {{ discipline_name|lower }} Top {{ ghost_threshold }}.
+    {% endif %}
+  </p>
+{% endif %}
+{# Each row lines up the selected racers and the ghost at the same season age. #}
+{% if rows %}
+  <section class="my-4" aria-labelledby="rankings-heading">
+    <h2 class="h4 mb-1" id="rankings-heading"><span>{{ discipline_name }} world rankings</span></h2>
+    <div class="d-flex flex-wrap gap-3 small mb-3">
+      <a href="{{ guide_url }}#rankings">Reading the rankings</a>
+      {% if ghost %}<a href="{{ guide_url }}#ghosts">Reading the ghost</a>{% endif %}
+      {% if prediction %}<a href="#forecast-heading">Jump to forecast</a>{% endif %}
+    </div>
+    {# This wrapper lets the table scroll on a small screen, including when using a keyboard. #}
+    <div class="table-responsive" role="region" aria-labelledby="rankings-heading" tabindex="0">
+      <table class="table table-striped align-middle mb-0" aria-labelledby="rankings-heading">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Season age</th>
+            {% for code, name, gender in racers %}
+              <th scope="col">{{ name }}{% if gender %} · {{ gender }}{% endif %}</th>
+            {% endfor %}
+            {% if ghost %}
+              <th scope="col">Top {{ ghost_threshold }} ghost median
+                <small class="d-block fw-normal text-body-secondary">{{ ghost_fields[ghost_field] }}’s {{ discipline_name|lower }} ·
+                  {{ ghost_total }} qualified racer{% if ghost_total != 1 %}s{% endif %} in the archive</small>
+              </th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for age, records, ghost_at_age in rows %}
+            <tr>
+              <th scope="row">{{ age }}</th>
+              {% for record in records %}
+                <td>
+                  {% if record %}
+                    <a class="fw-semibold" href="{{ record.source_url }}">#{{ record.world_rank }}</a>
+                    <small class="d-block text-body-secondary text-nowrap">{{ record.list_date }}</small>
+                  {% else %}
+                    <span class="text-body-secondary">No data</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              {% if ghost %}
+                <td>
+                  {% if ghost_at_age %}
+                    <strong>{{ "%g"|format(ghost_at_age.median) }}</strong>
+                    <small class="text-body-secondary">({{ ghost_at_age.count }} ranked at this age)</small>
+                    {% if ghost_at_age.middle_half %}
+                      {% set lower_rank, upper_rank = ghost_at_age.middle_half %}
+                      <small class="d-block text-body-secondary">
+                        Middle 50% · {{ "%g"|format(lower_rank) }}–{{ "%g"|format(upper_rank) }}
+                      </small>
+                    {% endif %}
+                  {% else %}
+                    <span class="text-body-secondary">No data</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% elif racers and not season_notice %}
+  <p class="alert alert-secondary">No ranks are available for the selected racers in {{ discipline_name }}.</p>
+{% endif %}
+
+{# The forecast belongs to the first racer. A ready forecast has two groups of historical peers. #}
+{% if prediction %}
+  {% set ready = prediction.status == "ready" %}
+  <section class="mt-5" aria-labelledby="forecast-heading">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+      <h2 class="h4 mb-0" id="forecast-heading"><span>Milestone forecast for {{ prediction.name }}</span></h2>
+      <a class="small" href="{{ guide_url }}#forecast">How forecasts work</a>
+    </div>
+    {% if prediction.season is number %}
+      <p class="text-body-secondary small mb-2">
+        {{ discipline_name }} · Season ending {{ prediction.season }}{% if prediction.cutoff_label %} ({{ prediction.cutoff_label }}){% endif %}
+        {% if prediction.age is number %} · Age {{ prediction.age }}{% endif %}
+        {% if prediction.current_rank is number %} · Season median #{{ "%g"|format(prediction.current_rank) }}{% endif %}
+        {% if prediction.matching_seasons %}
+          · Matching window of {{ prediction.matching_seasons }} season{% if prediction.matching_seasons != 1 %}s{% endif %}
+        {% endif %}
+      </p>
+    {% endif %}
+    {% if prediction.matching_medians|length > 1 %}
+      <details class="small mb-3">
+        <summary>Season medians used to match racers</summary>
+        <ul class="mt-1 mb-0">
+          {% for year, rank in prediction.matching_medians %}
+            <li>Season ending {{ year }} · #{{ "%g"|format(rank) }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+    {% if ready %}
+      <p class="mb-3">Share of comparable racers who reached each milestone in the next three seasons.
+        Forecast through {{ prediction.through_season }}.</p>
+    {% else %}
+      <p class="alert alert-secondary">{{ prediction.message }}</p>
+    {% endif %}
+
+    {# Flask includes all milestone rows for a ready forecast and only achieved rows otherwise. #}
+    {% if milestone_rows %}
+      <div class="table-responsive" role="region" aria-labelledby="forecast-heading" tabindex="0">
+        <table class="table table-striped align-middle mb-0" aria-labelledby="forecast-heading">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">World rank milestone</th>
+              {% if ready %}
+                <th scope="col">Closest {{ prediction.matched }} matches</th>
+                <th scope="col">All eligible matches</th>
+              {% else %}
+                <th scope="col">Status</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for milestone in milestone_rows %}
+              <tr>
+                <th scope="row">Top {{ milestone.level }}</th>
+                {% if milestone.reached %}
+                  <td{% if ready %} colspan="2"{% endif %}>Already reached</td>
+                {% else %}
+                  <td>
+                    <strong>{{ "%g"|format(milestone.percent) }}%</strong>
+                    <small class="d-block text-body-secondary">{{ milestone.hits }} of {{ prediction.matched }} racers</small>
+                  </td>
+                  <td>
+                    {# A nonzero count can round to 0.0% in a large cohort. #}
+                    {% if milestone.all_hits and milestone.all_percent == 0 %}
+                      <strong>&lt;0.1%</strong>
+                    {% else %}
+                      <strong>{{ "%.1f"|format(milestone.all_percent) }}%</strong>
+                    {% endif %}
+                    <small class="d-block text-body-secondary">
+                      {{ "{:,}".format(milestone.all_hits) }} of {{ "{:,}".format(prediction.eligible) }} racers
+                    </small>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

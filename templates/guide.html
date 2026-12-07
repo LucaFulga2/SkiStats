@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{# OpenAI Codex helped write this guide and the example drawn from the current forecast. #}
+
+{% block title %}Reading the results · SkiStats{% endblock %}
+
+{% block content %}
+  <h1 class="mb-4"><span>Reading the results</span></h1>
+  <div class="row g-4">
+    {# Topic links use the section IDs below so the comparison can link to the same explanations. #}
+    <nav class="col-md-3" aria-label="Guide topics">
+      <div class="list-group">
+        <a class="list-group-item list-group-item-action" href="#rankings">Racer rankings</a>
+        <a class="list-group-item list-group-item-action" href="#ghosts">Historical ghosts</a>
+        <a class="list-group-item list-group-item-action" href="#forecast">Milestone forecasts</a>
+      </div>
+    </nav>
+
+    <div class="col-md-9 col-xl-8">
+      <section id="rankings" aria-labelledby="rankings-title">
+        <h2 class="h4" id="rankings-title"><span>Racer rankings</span></h2>
+        <p>Find up to three racers by entering First Name Last Name, Last Name First Name, or a FIS code.
+          Choose one discipline for the comparison. FIS ranks men and women separately in each discipline.</p>
+        <p><strong>Season age</strong> is the year the season ends minus the racer’s birth year.
+          A racer born in 2005 has season age 17 throughout 2021/22. The table starts at age 17,
+          so you can compare racers who competed in different years.</p>
+        <p>After selecting the first racer and discipline, open <strong>Advanced settings</strong> and use <strong>Compare through</strong>
+          to choose one of that racer's ranked seasons. The table then includes ages up to the
+          first racer's age that season and lists available by that date. Choose
+          <strong>Full career</strong> to see every available age again.</p>
+        <p>Each cell shows the racer’s <strong>latest available world rank</strong> for that discipline
+          and age. A smaller number means a better rank. Select the rank to see the FIS source.
+          An age appears when at least one selected racer has a rank.</p>
+        {# Display the number and date range of the editions actually loaded on this installation. #}
+        {% if edition_count %}
+          <p class="small text-body-secondary">The archive contains {{ "{:,}".format(edition_count) }}
+            full FIS list editions spanning seasons ending {{ first_season }}–{{ last_season }}.</p>
+        {% endif %}
+      </section>
+
+      <section class="border-top pt-4 mt-4" id="ghosts" aria-labelledby="ghosts-title">
+        <h2 class="h4" id="ghosts-title"><span>Historical ghosts</span></h2>
+        <p>A Top 250 ghost follows racers who reached world rank 250 or better at least once
+          in the selected discipline and field. It shows how those racers ranked at each age,
+          including the years before they reached the milestone. The ghost uses the full
+          published archive. Everyone comparing the same field, discipline and milestone
+          sees the same ghost at a given age, even when viewing an earlier career season.</p>
+        <p>The column heading counts every racer who qualified. Each row counts those with a
+          recorded rank at that age. For example, someone who turned 17 before the archive
+          began can qualify later and contribute to older ages.</p>
+        <p>At each age, SkiStats takes each racer’s median rank across their lists, then finds
+          the median of those values. This gives each racer equal weight.</p>
+        <p><strong>Middle 50%</strong> shows how spread out those racers were. A range of
+          193–415 means the middle half of their season medians fell between ranks 193 and 415.
+          Roughly a quarter ranked better than 193 and a quarter ranked worse than 415.</p>
+      </section>
+
+      <section class="border-top pt-4 mt-4" id="forecast" aria-labelledby="forecast-title">
+        <h2 class="h4" id="forecast-title"><span>Milestone forecasts</span></h2>
+        <p>The forecast asks how often racers with a ranking history like the first racer’s
+          reached each milestone in the next three seasons. Choose an earlier season to see the
+          forecast from that point in the first racer's career. “Already reached” means the racer
+          had reached the milestone by the selected season.</p>
+
+        <h3 class="h6 fw-semibold"><span>Who qualifies as a match?</span></h3>
+        <p>SkiStats matches racers of the same age, discipline and ranking field. With
+          <strong>Seasons used to match racers</strong> left empty, the forecast uses one season
+          at age 17 and two consecutive seasons from age 18 onward. Enter a number to use that
+          many consecutive season medians ending at the selected career point. For example, four
+          seasons ending at age 26 compares ages 23 through 26.</p>
+        <p>Each season must have a rank for the first racer and the historical peer.
+          Matching starts at age 17. Missing seasons or too few peers can leave the forecast
+          without an estimate. For a season in progress, the comparison uses rankings through
+          the same point in each racer's season. The forecast always looks ahead three seasons.</p>
+        <p>Each historical median must fall between half and twice the selected racer’s
+          median for the corresponding season. For example, a median of 400 admits ranks
+          200–800. The archive must cover the matching seasons and all three follow-up seasons.
+          Those follow-up seasons must end before the selected racer’s season.</p>
+
+        <h3 class="h6 fw-semibold"><span>How do I read the percentages?</span></h3>
+        <p><strong>All eligible matches</strong> includes every racer who qualifies.
+          <strong>Closest matches</strong> uses up to 50 of those racers whose season medians
+          were proportionally most similar. Estimates require at least 20 eligible racers.</p>
+        {# A ready forecast supplies the last racer in the closest group as a worked example. #}
+        {% if prediction and prediction.status == "ready" %}
+          <p class="border-start border-primary border-3 ps-3">For {{ prediction.name }} in
+            {{ disciplines[discipline]|lower }}, the last racer included among the closest
+            {{ prediction.matched }} had a median rank of {{ "%g"|format(prediction.furthest_current) }}
+            at age {{ prediction.age }}{% if prediction.furthest_previous is number %} and
+            {{ "%g"|format(prediction.furthest_previous) }} the preceding season{% endif %}.</p>
+        {% endif %}
+        <p>If 3 of 50 matches reached Top 100 on a published list during follow-up, that column
+          shows 6%. Racers who stopped appearing on lists still count in the group. A Top 30
+          result also counts toward Top 100, so the milestone percentages overlap. Rare outcomes
+          are especially uncertain when only a few racers reached them.</p>
+      </section>
+    </div>
+  </div>
+{% endblock %}

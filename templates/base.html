@@ -1,0 +1,34 @@
+<!doctype html>
+{# OpenAI Codex helped write the shared page layout and navigation. #}
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SkiStats{% endblock %}</title>
+
+  {# Bootstrap supplies the layout. The second stylesheet sets the SkiStats colours and type. #}
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='skistats.css') }}">
+</head>
+<body>
+  {# Keyboard users can jump past the shared menu to the content with id="main". #}
+  <a class="visually-hidden-focusable" href="#main">Skip to content</a>
+  <header class="border-bottom bg-body-tertiary">
+    <nav class="container-lg d-flex flex-wrap align-items-center justify-content-between py-2 gap-2" aria-label="Main navigation">
+      <a class="navbar-brand" href="{{ compare_url }}">SkiStats</a>
+      <div class="nav nav-underline">
+        {# aria-current tells screen readers and the stylesheet which page is open. #}
+        <a class="nav-link" {% if request.endpoint == "compare" %}aria-current="page"{% endif %}
+           href="{{ compare_url }}">Compare</a>
+        <a class="nav-link" {% if request.endpoint == "guide" %}aria-current="page"{% endif %}
+           href="{{ guide_url }}">Guide</a>
+      </div>
+    </nav>
+  </header>
+  <main class="container-lg py-4" id="main">
+    {# Each page fills this block with its own form, results or guide. #}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
